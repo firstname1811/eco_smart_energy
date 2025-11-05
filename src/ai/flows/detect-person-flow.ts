@@ -23,6 +23,7 @@ export type DetectPersonInput = z.infer<typeof DetectPersonInputSchema>;
 const DetectPersonOutputSchema = z.object({
   personDetected: z.boolean().describe('Whether or not a person is detected in the image.'),
   personCount: z.number().describe('The number of people detected in the image.'),
+  error: z.string().optional().describe('An error message if the detection failed.'),
 });
 export type DetectPersonOutput = z.infer<typeof DetectPersonOutputSchema>;
 
@@ -46,7 +47,24 @@ const detectPersonFlow = ai.defineFlow(
     outputSchema: DetectPersonOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    try {
+      const {output} = await prompt(input);
+      return output!;
+    } catch (e: any) {
+      console.error(e);
+      // Check for rate limit error string
+      if (e.message && e.message.includes('429 Too Many Requests')) {
+        return {
+          personDetected: false,
+          personCount: 0,
+          error: 'Rate limit exceeded. Please wait a moment and try again.',
+        };
+      }
+      return {
+        personDetected: false,
+        personCount: 0,
+        error: 'An unexpected error occurred during detection.',
+      };
+    }
   }
 );

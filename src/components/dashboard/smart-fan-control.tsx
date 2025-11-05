@@ -106,7 +106,18 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
       const photoDataUri = canvas.toDataURL('image/jpeg');
 
       try {
-        const { personDetected, personCount } = await detectPerson({ photoDataUri });
+        const { personDetected, personCount, error } = await detectPerson({ photoDataUri });
+        
+        if (error) {
+          toast({
+            variant: 'destructive',
+            title: 'Detection Paused',
+            description: error,
+          });
+          setIsDetecting(false);
+          return;
+        }
+
         setPersonCount(personCount);
         updateRoomOccupancy(personCount);
 
