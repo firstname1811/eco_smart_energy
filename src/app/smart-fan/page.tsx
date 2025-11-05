@@ -290,7 +290,12 @@ export default function SmartFanPage() {
               <div className="relative aspect-video w-full max-w-lg rounded-md border bg-muted">
                 <video ref={videoRef} className="h-full w-full rounded-md object-cover" autoPlay muted playsInline />
                 <canvas ref={canvasRef} className="hidden" />
-                {personCount !== null && (
+                {isDetecting && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                    <Loader2 className="h-10 w-10 animate-spin text-white" />
+                  </div>
+                )}
+                {personCount !== null && !isDetecting && (
                   <div className="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 text-white">
                     <Users className="h-5 w-5" />
                     <span className="text-lg font-bold">{personCount}</span>
@@ -307,11 +312,6 @@ export default function SmartFanPage() {
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground">
                     <Video className="h-12 w-12" />
                     <p>Waiting for camera...</p>
-                  </div>
-                )}
-                 {isDetecting && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                    <Loader2 className="h-10 w-10 animate-spin text-white" />
                   </div>
                 )}
               </div>
