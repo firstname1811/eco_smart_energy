@@ -35,7 +35,7 @@ type Device = {
 };
 
 export default function SmartFanPage() {
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
   const [isDetecting, setIsDetecting] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isDetectorOn, setIsDetectorOn] = useState(false);
@@ -68,27 +68,25 @@ export default function SmartFanPage() {
   }, []);
 
   useEffect(() => {
-    if (rooms.length > 0) {
-      try {
-        const storableRooms: StoredRoom[] = rooms.map(room => ({
-          ...room,
-          devices: room.devices.map(device => {
-            const iconName = Object.keys(availableIcons).find(
-              key => availableIcons[key as keyof typeof availableIcons] === device.icon
-            );
-            return {
-              id: device.id,
-              name: device.name,
-              status: device.status,
-              energyConsumption: device.energyConsumption,
-              icon: iconName || 'Fan',
-            };
-          }),
-        }));
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
-      } catch (e) {
-        console.error("Failed to save rooms data to localStorage", e);
-      }
+    try {
+      const storableRooms: StoredRoom[] = rooms.map(room => ({
+        ...room,
+        devices: room.devices.map(device => {
+          const iconName = Object.keys(availableIcons).find(
+            key => availableIcons[key as keyof typeof availableIcons] === device.icon
+          );
+          return {
+            id: device.id,
+            name: device.name,
+            status: device.status,
+            energyConsumption: device.energyConsumption,
+            icon: iconName || 'Fan',
+          };
+        }),
+      }));
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
+    } catch (e) {
+      console.error("Failed to save rooms data to localStorage", e);
     }
   }, [rooms]);
 
@@ -98,6 +96,7 @@ export default function SmartFanPage() {
     } else {
       stopCamera();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDetectorOn]);
 
   useEffect(() => {
@@ -115,6 +114,7 @@ export default function SmartFanPage() {
         clearInterval(detectionIntervalRef.current);
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDetectorOn, hasCameraPermission]);
 
   const getCameraPermission = async () => {
@@ -180,6 +180,7 @@ export default function SmartFanPage() {
       try {
         const { personDetected, personCount } = await detectPerson({ photoDataUri });
         setPersonCount(personCount);
+        updateRoomOccupancy(personCount);
 
         toast({
           title: 'Detection Result',
@@ -201,11 +202,26 @@ export default function SmartFanPage() {
     setIsDetecting(false);
   };
 
+  const updateRoomOccupancy = (newOccupancy: number) => {
+    setRooms(prevRooms => 
+      prevRooms.map(room => {
+        // We're assuming the camera is in the living room for this logic
+        if (room.id === 'living-room') {
+          return { ...room, occupants: newOccupancy };
+        }
+        return room;
+      })
+    );
+  };
+
   const turnOffFans = () => {
     let fansTurnedOff = false;
     
     setRooms(prevRooms => {
         const updatedRooms = prevRooms.map(room => {
+            // Only affect fans in the living room as that's where the camera is
+            if (room.id !== 'living-room') return room;
+
             const isFanOn = room.devices.some(d => {
                 const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === d.icon);
                 return iconName === 'Fan' && d.status === 'On';
