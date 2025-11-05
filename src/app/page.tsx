@@ -42,28 +42,30 @@ export default function DashboardPage() {
   };
 
   const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status'>, roomId: string) => {
-    setRooms(prevRooms => {
-        const newRooms = prevRooms.map(room => {
-            if (room.id === roomId) {
-                const newDevice: Device = {
-                    ...appliance,
-                    id: `${roomId}-${appliance.name.toLowerCase().replace(/\s/g, '-')}-${Math.random().toString(36).substring(2, 7)}`,
-                    status: 'Off'
-                };
-                return {
-                    ...room,
-                    devices: [...room.devices, newDevice]
-                };
-            }
-            return room;
-        });
-        toast({
-            title: "Appliance Added",
-            description: `${appliance.name} has been added to the ${rooms.find(r => r.id === roomId)?.name}.`
-        });
-        setIsAddApplianceDialogOpen(false);
-        return newRooms;
+    let roomName = '';
+    const newRooms = rooms.map(room => {
+        if (room.id === roomId) {
+            roomName = room.name;
+            const newDevice: Device = {
+                ...appliance,
+                id: `${roomId}-${appliance.name.toLowerCase().replace(/\s/g, '-')}-${Math.random().toString(36).substring(2, 7)}`,
+                status: 'Off'
+            };
+            return {
+                ...room,
+                devices: [...room.devices, newDevice]
+            };
+        }
+        return room;
     });
+
+    setRooms(newRooms);
+    
+    toast({
+        title: "Appliance Added",
+        description: `${appliance.name} has been added to the ${roomName}.`
+    });
+    setIsAddApplianceDialogOpen(false);
   };
 
   const handleDeleteDevice = (roomId: string, deviceId: string) => {
