@@ -14,17 +14,8 @@ import type { ComponentType } from 'react';
 
 const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
 
-type StoredDevice = {
-  id: string;
-  name: string;
-  icon: string;
-  status: 'On' | 'Off';
-  energyConsumption: number;
-};
-
-type StoredRoom = Omit<Room, 'devices'> & {
-  devices: StoredDevice[];
-};
+type StoredDevice = Omit<Device, 'icon'> & { icon: string };
+type StoredRoom = Omit<Room, 'devices'> & { devices: StoredDevice[] };
 
 type Device = {
   id: string;
@@ -35,7 +26,7 @@ type Device = {
 };
 
 export default function SmartFanPage() {
-  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [isDetecting, setIsDetecting] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isDetectorOn, setIsDetectorOn] = useState(false);
@@ -45,48 +36,80 @@ export default function SmartFanPage() {
   const { toast } = useToast();
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-   useEffect(() => {
-    const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (savedData) {
-      try {
-        const storedRooms: StoredRoom[] = JSON.parse(savedData);
-        const hydratedRooms: Room[] = storedRooms.map(room => ({
-          ...room,
-          devices: room.devices.map(device => ({
-            ...device,
-            icon: availableIcons[device.icon as keyof typeof availableIcons] as ComponentType<{ className?: string }>,
-          })),
-        }));
-        setRooms(hydratedRooms);
-      } catch (e) {
-        console.error("Failed to parse rooms data from localStorage", e);
-        setRooms(initialRoomsData);
+  useEffect(() => {
+    let savedData: StoredRoom[] = [];
+    try {
+      const savedDataString = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedDataString) {
+        savedData = JSON.parse(savedDataString);
       }
-    } else {
-        setRooms(initialRoomsData);
+    } catch (e) {
+      console.error("Failed to parse rooms data from localStorage", e);
     }
+    
+    const hydratedRooms: Room[] = (savedData.length ? savedData : initialRoomsData.map(room => ({
+        ...room,
+        devices: room.devices.map(device => ({
+            ...device,
+            icon: 'Fan'
+        }))
+    }))).map(room => ({
+      ...room,
+      devices: room.devices.map(device => {
+        const iconName = device.icon as keyof typeof availableIcons;
+        return {
+          ...device,
+          icon: availableIcons[iconName] as ComponentType<{ className?: string }>,
+        };
+      }),
+    }));
+    setRooms(hydratedRooms);
+  }, []);
+  
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === LOCAL_STORAGE_KEY && e.newValue) {
+        try {
+          const storedRooms: StoredRoom[] = JSON.parse(e.newValue);
+          const hydratedRooms: Room[] = storedRooms.map(room => ({
+            ...room,
+            devices: room.devices.map(device => ({
+              ...device,
+              icon: availableIcons[device.icon as keyof typeof availableIcons] as ComponentType<{ className?: string }>,
+            })),
+          }));
+          setRooms(hydratedRooms);
+        } catch (error) {
+          console.error('Failed to parse updated rooms data', error);
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   useEffect(() => {
-    try {
-      const storableRooms: StoredRoom[] = rooms.map(room => ({
-        ...room,
-        devices: room.devices.map(device => {
-          const iconName = Object.keys(availableIcons).find(
-            key => availableIcons[key as keyof typeof availableIcons] === device.icon
-          );
-          return {
-            id: device.id,
-            name: device.name,
-            status: device.status,
-            energyConsumption: device.energyConsumption,
-            icon: iconName || 'Fan',
-          };
-        }),
-      }));
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
-    } catch (e) {
-      console.error("Failed to save rooms data to localStorage", e);
+    if (rooms.length > 0) {
+        try {
+            const storableRooms: StoredRoom[] = rooms.map(room => ({
+              ...room,
+              devices: room.devices.map(device => {
+                const iconName = Object.keys(availableIcons).find(
+                  key => availableIcons[key as keyof typeof availableIcons] === device.icon
+                );
+                return {
+                  id: device.id,
+                  name: device.name,
+                  status: device.status,
+                  energyConsumption: device.energyConsumption,
+                  icon: iconName || 'Fan',
+                };
+              }),
+            }));
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
+        } catch (e) {
+            console.error("Failed to save rooms data to localStorage", e);
+        }
     }
   }, [rooms]);
 
@@ -101,9 +124,8 @@ export default function SmartFanPage() {
 
   useEffect(() => {
     if (isDetectorOn && hasCameraPermission) {
-      // Run detection immediately and then set interval
       runDetection();
-      detectionIntervalRef.current = setInterval(runDetection, 5000); // every 5 seconds
+      detectionIntervalRef.current = setInterval(runDetection, 10000); // every 10 seconds
     } else {
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
@@ -157,7 +179,6 @@ export default function SmartFanPage() {
 
   const runDetection = async () => {
     if (!videoRef.current || !canvasRef.current || !videoRef.current.srcObject) return;
-    // Ensure video is ready
     if (videoRef.current.readyState < 3) {
       console.log('Video not ready for detection');
       return;
@@ -205,7 +226,6 @@ export default function SmartFanPage() {
   const updateRoomOccupancy = (newOccupancy: number) => {
     setRooms(prevRooms => 
       prevRooms.map(room => {
-        // We're assuming the camera is in the living room for this logic
         if (room.id === 'living-room') {
           return { ...room, occupants: newOccupancy };
         }
@@ -219,21 +239,16 @@ export default function SmartFanPage() {
     
     setRooms(prevRooms => {
         const updatedRooms = prevRooms.map(room => {
-            // Only affect fans in the living room as that's where the camera is
             if (room.id !== 'living-room') return room;
 
-            const isFanOn = room.devices.some(d => {
-                const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === d.icon);
-                return iconName === 'Fan' && d.status === 'On';
-            });
+            const isFanOn = room.devices.some(d => d.icon === availableIcons.Fan && d.status === 'On');
 
             if (isFanOn) {
                 fansTurnedOff = true;
                 return {
                     ...room,
                     devices: room.devices.map(d => {
-                        const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === d.icon);
-                        if (iconName === 'Fan' && d.status === 'On') {
+                        if (d.icon === availableIcons.Fan && d.status === 'On') {
                             return { ...d, status: 'Off' as 'On' | 'Off' };
                         }
                         return d;
@@ -269,10 +284,7 @@ export default function SmartFanPage() {
   const getFanDevices = () => {
     return rooms.flatMap(room => 
       room.devices
-        .filter(device => {
-            const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === device.icon);
-            return iconName === 'Fan';
-        })
+        .filter(device => device.icon === availableIcons.Fan)
         .map(device => ({...device, roomName: room.name}))
     );
   }
@@ -292,7 +304,7 @@ export default function SmartFanPage() {
           <CardHeader>
             <CardTitle>Camera Control</CardTitle>
             <CardDescription>
-              Enable the camera to start detecting people and save energy. The detector runs automatically every 5 seconds.
+              Enable the camera to start detecting people and save energy. The detector runs automatically every 10 seconds.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -378,3 +390,5 @@ export default function SmartFanPage() {
     </div>
   );
 }
+
+    

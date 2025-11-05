@@ -11,10 +11,6 @@ import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
-type StoredDevice = Omit<Device, 'icon'> & { icon: string };
-type StoredRoom = Omit<Room, 'devices'> & { devices: StoredDevice[] };
-const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
-
 type SmartFanControlProps = {
   rooms: Room[];
   setRooms: (rooms: Room[] | ((prevRooms: Room[]) => Room[])) => void;
@@ -42,7 +38,7 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
   useEffect(() => {
     if (isDetectorOn && hasCameraPermission) {
       runDetection();
-      detectionIntervalRef.current = setInterval(runDetection, 5000);
+      detectionIntervalRef.current = setInterval(runDetection, 10000);
     } else {
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
@@ -152,18 +148,14 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
       const updatedRooms = prevRooms.map(room => {
         if (room.id !== 'living-room') return room;
         
-        const isFanOn = room.devices.some(d => {
-            const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === d.icon);
-            return iconName === 'Fan' && d.status === 'On';
-        });
+        const isFanOn = room.devices.some(d => d.icon === availableIcons.Fan && d.status === 'On');
 
         if (isFanOn) {
           fansTurnedOff = true;
           return {
             ...room,
             devices: room.devices.map(d => {
-                const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === d.icon);
-                if (iconName === 'Fan' && d.status === 'On') {
+                if (d.icon === availableIcons.Fan && d.status === 'On') {
                     return { ...d, status: 'Off' as 'On' | 'Off' };
                 }
                 return d;
@@ -201,7 +193,7 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
       <CardHeader>
         <CardTitle>Smart Fan Control</CardTitle>
         <CardDescription>
-          Enable the camera to automatically turn off fans in empty rooms.
+          Enable the camera to automatically turn off fans in empty rooms. The detector runs automatically every 10 seconds.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -260,3 +252,5 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
     </Card>
   );
 }
+
+    
