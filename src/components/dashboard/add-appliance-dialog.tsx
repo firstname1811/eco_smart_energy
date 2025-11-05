@@ -15,11 +15,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { availableIcons, type Room, type Device } from '@/app/lib/data';
-import type { ComponentType } from 'react';
 
 type AddApplianceDialogProps = {
   rooms: Room[];
-  onAddAppliance: (appliance: Omit<Device, 'id' | 'status'>, roomId: string) => void;
+  onAddAppliance: (appliance: Omit<Device, 'id' | 'status' | 'icon'>, roomId: string, iconName: string) => void;
   children: React.ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,15 +34,19 @@ export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOp
 
   const handleSubmit = () => {
     if (roomId && deviceName && deviceIcon && energyConsumption > 0) {
-      const IconComponent = availableIcons[deviceIcon as keyof typeof availableIcons] as ComponentType<{ className?: string }>;
       onAddAppliance(
         {
           name: deviceName,
-          icon: IconComponent,
           energyConsumption,
         },
-        roomId
+        roomId,
+        deviceIcon
       );
+      // Reset form
+      setRoomId('');
+      setDeviceName('');
+      setDeviceIcon('');
+      setEnergyConsumption(0);
     }
   };
 
@@ -109,7 +112,7 @@ export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOp
               id="consumption"
               type="number"
               value={energyConsumption}
-              onChange={e => setEnergyConsumption(parseFloat(e.target.value))}
+              onChange={e => setEnergyConsumption(parseFloat(e.target.value) || 0)}
               className="col-span-3"
             />
           </div>

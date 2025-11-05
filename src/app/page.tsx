@@ -3,36 +3,66 @@
 import { useState, useEffect } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
-import { initialRoomsData, type Room, type Device } from '@/app/lib/data';
+import { initialRoomsData, type Room, type Device, availableIcons } from '@/app/lib/data';
 import { EnergyConsumptionChart } from '@/components/dashboard/energy-consumption-chart';
 import { DeviceList } from '@/components/dashboard/device-list';
 import { AiAssistant } from '@/components/ai/ai-assistant';
-import { Bell, Fan, PlusCircle } from 'lucide-react';
+import { Bell, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { AddApplianceDialog } from '@/components/dashboard/add-appliance-dialog';
+import type { ComponentType } from 'react';
 
 const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
 
+type StoredDevice = Omit<Device, 'icon'> & { icon: string };
+type StoredRoom = Omit<Room, 'devices'> & { devices: StoredDevice[] };
+
 export default function DashboardPage() {
-  const [rooms, setRooms] = useState<Room[]>(() => {
-    // Initialize state from localStorage if it exists
-    if (typeof window !== 'undefined') {
-      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (savedData) {
-        return JSON.parse(savedData);
-      }
-    }
-    return initialRoomsData;
-  });
+  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
   const [isAddApplianceDialogOpen, setIsAddApplianceDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  // Persist state to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(rooms));
-  }, [rooms]);
+    const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (savedData) {
+      try {
+        const storedRooms: StoredRoom[] = JSON.parse(savedData);
+        const hydratedRooms: Room[] = storedRooms.map(room => ({
+          ...room,
+          devices: room.devices.map(device => ({
+            ...device,
+            icon: availableIcons[device.icon as keyof typeof availableIcons] as ComponentType<{ className?: string }>,
+          })),
+        }));
+        setRooms(hydratedRooms);
+      } catch (e) {
+        console.error("Failed to parse rooms data from localStorage", e);
+        setRooms(initialRoomsData);
+      }
+    }
+  }, []);
 
+  useEffect(() => {
+    try {
+      const storableRooms: StoredRoom[] = rooms.map(room => ({
+        ...room,
+        devices: room.devices.map(device => {
+          const iconName = Object.keys(availableIcons).find(
+            key => availableIcons[key as keyof typeof availableIcons] === device.icon
+          );
+          return {
+            ...device,
+            icon: iconName || 'Fan',
+          };
+        }),
+      }));
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
+    } catch (e) {
+      console.error("Failed to save rooms data to localStorage", e);
+    }
+  }, [rooms]);
+  
   const handleDeviceToggle = (roomId: string, deviceId: string) => {
     let deviceName = '';
     let roomName = '';
@@ -65,7 +95,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status'>, roomId: string) => {
+  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status' | 'icon'>, roomId: string, iconName: string) => {
     let roomName = '';
     const newRooms = rooms.map(room => {
         if (room.id === roomId) {
@@ -73,7 +103,8 @@ export default function DashboardPage() {
             const newDevice: Device = {
                 ...appliance,
                 id: `${roomId}-${appliance.name.toLowerCase().replace(/\s/g, '-')}-${Math.random().toString(36).substring(2, 7)}`,
-                status: 'Off'
+                status: 'Off',
+                icon: availableIcons[iconName as keyof typeof availableIcons]
             };
             return {
                 ...room,
