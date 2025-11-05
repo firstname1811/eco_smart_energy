@@ -57,7 +57,7 @@ const detectPersonFlow = ai.defineFlow(
     try {
       const {output} = await prompt(input);
 
-      const shouldTurnOn = output!.personDetected && !input.fanIsOn;
+      const shouldTurnOn = false; // Never turn the fan on automatically
       const shouldTurnOff = !output!.personDetected && input.fanIsOn;
       
       if (shouldTurnOff) {
