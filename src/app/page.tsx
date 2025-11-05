@@ -104,9 +104,12 @@ export default function DashboardPage() {
             <CardTitle>Fans</CardTitle>
             <CardDescription>Control fans in all rooms.</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <CardContent className="grid gap-6">
             {rooms.filter(room => room.devices.some(d => d.icon === Fan)).map(room => (
-              <DeviceList key={room.id} room={room} onDeviceToggle={handleDeviceToggle} />
+              <div key={room.id}>
+                <h3 className="mb-2 text-lg font-semibold">{room.name}</h3>
+                <DeviceList room={room} onDeviceToggle={handleDeviceToggle} />
+              </div>
             ))}
           </CardContent>
         </Card>
