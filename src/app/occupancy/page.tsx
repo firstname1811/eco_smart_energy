@@ -10,21 +10,28 @@ import { Users } from 'lucide-react';
 const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
 
 export default function OccupancyPage() {
-    const [rooms, setRooms] = useState<Room[]>(() => {
-    if (typeof window !== 'undefined') {
-      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (savedData) {
-        return JSON.parse(savedData);
-      }
-    }
-    return initialRoomsData;
-  });
+    const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
 
   useEffect(() => {
+    const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (savedData) {
+      try {
+        const parsedData = JSON.parse(savedData);
+        setRooms(parsedData);
+      } catch (e) {
+        console.error("Failed to parse rooms data from localStorage", e);
+      }
+    }
+
     const handleStorageChange = () => {
-      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (savedData) {
-        setRooms(JSON.parse(savedData));
+      const updatedSavedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (updatedSavedData) {
+        try {
+            const parsedData = JSON.parse(updatedSavedData);
+            setRooms(parsedData);
+        } catch (e) {
+            console.error("Failed to parse rooms data from localStorage on storage event", e);
+        }
       }
     };
 
