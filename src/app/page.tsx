@@ -116,10 +116,11 @@ export default function DashboardPage() {
 
     setRooms(newRooms);
     
-    if (roomName) {
+    const addedToRoom = newRooms.find(r => r.id === roomId);
+    if (addedToRoom) {
         toast({
             title: "Appliance Added",
-            description: `${appliance.name} has been added to the ${roomName}.`
+            description: `${appliance.name} has been added to the ${addedToRoom.name}.`
         });
     }
     setIsAddApplianceDialogOpen(false);
