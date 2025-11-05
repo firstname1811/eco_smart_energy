@@ -231,7 +231,7 @@ export default function SmartFanPage() {
             <CardDescription>
               Overview of all fans in your home.
             </CardDescription>
-          </Header>
+          </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             {rooms.flatMap(room =>
               room.devices
