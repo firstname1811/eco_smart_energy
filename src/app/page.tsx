@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { initialRoomsData, type Room, type Device, availableIcons } from '@/app/lib/data';
-import { EnergyConsumptionChart } from '@/components/dashboard/energy-consumption-chart';
 import { DeviceList } from '@/components/dashboard/device-list';
 import { AiAssistant } from '@/components/ai/ai-assistant';
 import { Bell, PlusCircle } from 'lucide-react';
@@ -95,7 +94,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status' | 'icon'>, roomId: string, iconName: string) => {
+  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status' | 'icon'>, roomId: string) => {
     let roomName = '';
     const newRooms = rooms.map(room => {
         if (room.id === roomId) {
@@ -104,7 +103,7 @@ export default function DashboardPage() {
                 ...appliance,
                 id: `${roomId}-${appliance.name.toLowerCase().replace(/\s/g, '-')}-${Math.random().toString(36).substring(2, 7)}`,
                 status: 'Off',
-                icon: availableIcons[iconName as keyof typeof availableIcons]
+                icon: availableIcons['Fan']
             };
             return {
                 ...room,
@@ -187,18 +186,8 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-          <Card className="lg:col-span-4">
-            <CardHeader>
-              <CardTitle>Energy Consumption</CardTitle>
-              <CardDescription>Last 7 days</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <EnergyConsumptionChart />
-            </CardContent>
-          </Card>
-
-          <Card className="lg:col-span-3">
+        <div className="grid gap-6">
+          <Card>
             <CardHeader>
               <CardTitle>AI Assistant</CardTitle>
               <CardDescription>Get insights and optimizations.</CardDescription>
