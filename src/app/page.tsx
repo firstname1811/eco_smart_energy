@@ -57,13 +57,36 @@ export default function DashboardPage() {
             }
             return room;
         });
+        toast({
+            title: "Appliance Added",
+            description: `${appliance.name} has been added to the ${rooms.find(r => r.id === roomId)?.name}.`
+        });
+        setIsAddApplianceDialogOpen(false);
         return newRooms;
     });
-    toast({
-        title: "Appliance Added",
-        description: `${appliance.name} has been added to the ${rooms.find(r => r.id === roomId)?.name}.`
+  };
+
+  const handleDeleteDevice = (roomId: string, deviceId: string) => {
+    setRooms(prevRooms => {
+      const newRooms = prevRooms.map(room => {
+        if (room.id === roomId) {
+          const device = room.devices.find(d => d.id === deviceId);
+          if (device) {
+            toast({
+              variant: "destructive",
+              title: "Appliance Removed",
+              description: `${device.name} has been removed from the ${room.name}.`
+            });
+          }
+          return {
+            ...room,
+            devices: room.devices.filter(d => d.id !== deviceId)
+          };
+        }
+        return room;
+      });
+      return newRooms;
     });
-    setIsAddApplianceDialogOpen(false);
   };
   
   const totalConsumption = rooms
@@ -148,7 +171,7 @@ export default function DashboardPage() {
             {rooms.map(room => (
               <div key={room.id}>
                 <h3 className="mb-2 text-lg font-semibold">{room.name}</h3>
-                <DeviceList room={room} onDeviceToggle={handleDeviceToggle} />
+                <DeviceList room={room} onDeviceToggle={handleDeviceToggle} onDeleteDevice={handleDeleteDevice} />
               </div>
             ))}
           </CardContent>

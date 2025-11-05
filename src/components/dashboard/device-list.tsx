@@ -2,14 +2,27 @@ import type { Room } from '@/app/lib/data';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Fan } from 'lucide-react';
+import { Fan, Trash2 } from 'lucide-react';
+import { Button } from '../ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 type DeviceListProps = {
   room: Room;
   onDeviceToggle: (roomId: string, deviceId: string) => void;
+  onDeleteDevice: (roomId: string, deviceId: string) => void;
 };
 
-export function DeviceList({ room, onDeviceToggle }: DeviceListProps) {
+export function DeviceList({ room, onDeviceToggle, onDeleteDevice }: DeviceListProps) {
   if (room.devices.length === 0) {
     return (
       <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted/50 h-48">
@@ -50,11 +63,32 @@ export function DeviceList({ room, onDeviceToggle }: DeviceListProps) {
               <p className="text-xs text-muted-foreground">{device.energyConsumption} kWh</p>
             </div>
           </div>
-          <Switch
-            checked={device.status === 'On'}
-            onCheckedChange={() => onDeviceToggle(room.id, device.id)}
-            aria-label={`Toggle ${device.name}`}
-          />
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={device.status === 'On'}
+              onCheckedChange={() => onDeviceToggle(room.id, device.id)}
+              aria-label={`Toggle ${device.name}`}
+            />
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive/80">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete the <strong>{device.name}</strong> from <strong>{room.name}</strong>.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => onDeleteDevice(room.id, device.id)}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </Card>
       ))}
     </div>
