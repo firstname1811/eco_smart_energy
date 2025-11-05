@@ -47,14 +47,6 @@ export const initialRoomsData: Room[] = [
       { id: 'lr-tv', name: 'Television', icon: Tv, status: 'On', energyConsumption: 0.15 },
     ],
   },
-  {
-    id: 'bedroom',
-    name: 'Bedroom',
-    occupants: 1,
-    devices: [
-        { id: 'bedroom-light', name: 'Bedside Lamp', icon: Lightbulb, status: 'On', energyConsumption: 0.01 },
-    ],
-  },
 ];
 
 export const energyConsumptionHistory = [
