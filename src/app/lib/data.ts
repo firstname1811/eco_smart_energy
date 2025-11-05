@@ -43,9 +43,7 @@ export const initialRoomsData: Room[] = [
     id: 'office',
     name: 'Office',
     occupants: 0,
-    devices: [
-      { id: 'o-fan', name: 'Fan', icon: Wind, status: 'On', energyConsumption: 0.07 },
-    ],
+    devices: [],
   },
   {
     id: 'bedroom',
