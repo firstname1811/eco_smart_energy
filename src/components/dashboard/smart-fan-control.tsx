@@ -37,7 +37,7 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
   useEffect(() => {
     if (isDetectorOn && hasCameraPermission) {
       runDetection();
-      detectionIntervalRef.current = setInterval(runDetection, 10000);
+      detectionIntervalRef.current = setInterval(runDetection, 30000);
     } else {
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
@@ -225,7 +225,7 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
       <CardHeader>
         <CardTitle>Smart Fan Control</CardTitle>
         <CardDescription>
-          Enable the camera to automatically turn off fans in empty rooms. The detector runs automatically every 10 seconds.
+          Enable the camera to automatically turn off fans in empty rooms. The detector runs automatically every 30 seconds.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -284,5 +284,3 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
     </Card>
   );
 }
-
-    

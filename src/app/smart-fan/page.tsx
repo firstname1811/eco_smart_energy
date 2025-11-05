@@ -125,7 +125,7 @@ export default function SmartFanPage() {
   useEffect(() => {
     if (isDetectorOn && hasCameraPermission) {
       runDetection();
-      detectionIntervalRef.current = setInterval(runDetection, 10000); // every 10 seconds
+      detectionIntervalRef.current = setInterval(runDetection, 30000); // every 30 seconds
     } else {
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
@@ -337,7 +337,7 @@ export default function SmartFanPage() {
           <CardHeader>
             <CardTitle>Camera Control</CardTitle>
             <CardDescription>
-              Enable the camera to start detecting people and save energy. The detector runs automatically every 10 seconds.
+              Enable the camera to start detecting people and save energy. The detector runs automatically every 30 seconds.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -423,5 +423,3 @@ export default function SmartFanPage() {
     </div>
   );
 }
-
-    
