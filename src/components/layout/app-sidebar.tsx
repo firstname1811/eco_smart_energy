@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 export function AppSidebar() {
   const pathname = usePathname();
 
-  const navContent = (
+  const navContent = (isMobile: boolean = false) => (
     <>
       <div className="flex h-16 items-center border-b px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold text-foreground">
@@ -21,21 +21,35 @@ export function AppSidebar() {
       </div>
       <div className="flex-1 overflow-auto py-4">
         <nav className="grid items-start px-4 text-sm font-medium">
-          {navigationItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
-                pathname === item.href
-                  ? 'bg-primary font-semibold text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-primary'
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          ))}
+          {navigationItems.map((item) => {
+            const linkContent = (
+              <div
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
+                  pathname === item.href
+                    ? 'bg-primary font-semibold text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-primary'
+                )}
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </div>
+            );
+
+            if (isMobile) {
+              return (
+                <SheetTrigger asChild key={item.label}>
+                  <Link href={item.href}>{linkContent}</Link>
+                </SheetTrigger>
+              );
+            }
+
+            return (
+              <Link key={item.label} href={item.href}>
+                {linkContent}
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </>
@@ -45,7 +59,7 @@ export function AppSidebar() {
     <>
       {/* Desktop Sidebar */}
       <div className="hidden border-r bg-card md:flex md:w-64 md:flex-col">
-        {navContent}
+        {navContent()}
       </div>
 
       {/* Mobile Sidebar */}
@@ -58,7 +72,7 @@ export function AppSidebar() {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="flex w-64 flex-col p-0">
-            {navContent}
+            {navContent(true)}
           </SheetContent>
         </Sheet>
         <Link href="/" className="flex items-center gap-2 font-semibold text-foreground">
