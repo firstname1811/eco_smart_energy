@@ -5,14 +5,25 @@ import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { initialRoomsData, type Room, type Device } from '@/app/lib/data';
+import { initialRoomsData, type Room, availableIcons } from '@/app/lib/data';
 import { detectPerson } from '@/ai/flows/detect-person-flow';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Fan, PersonStanding, Video, VideoOff, Users } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
+import type { ComponentType } from 'react';
 
 const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
+
+type StoredDevice = Omit<Device, 'icon'> & { icon: string };
+type StoredRoom = Omit<Room, 'devices'> & { devices: StoredDevice[] };
+type Device = {
+  id: string;
+  name: string;
+  icon: ComponentType<{ className?: string }> | string;
+  status: 'On' | 'Off';
+  energyConsumption: number;
+};
 
 export default function SmartFanPage() {
   const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
@@ -29,16 +40,46 @@ export default function SmartFanPage() {
     const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (savedData) {
       try {
-        const parsedData = JSON.parse(savedData);
-        setRooms(parsedData);
+        const storedRooms: StoredRoom[] = JSON.parse(savedData);
+        const hydratedRooms: Room[] = storedRooms.map(room => ({
+          ...room,
+          devices: room.devices.map(device => ({
+            ...device,
+            icon: availableIcons[device.icon as keyof typeof availableIcons] as ComponentType<{ className?: string }>,
+          })),
+        }));
+        setRooms(hydratedRooms);
       } catch (e) {
         console.error("Failed to parse rooms data from localStorage", e);
+        setRooms(initialRoomsData);
       }
+    } else {
+        setRooms(initialRoomsData);
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(rooms));
+    try {
+      const storableRooms: StoredRoom[] = rooms.map(room => ({
+        ...room,
+        devices: room.devices.map(device => {
+          const iconName = Object.keys(availableIcons).find(
+            key => availableIcons[key as keyof typeof availableIcons] === device.icon
+          );
+          return {
+            ...device,
+            id: device.id,
+            name: device.name,
+            status: device.status,
+            energyConsumption: device.energyConsumption,
+            icon: iconName || 'Fan',
+          };
+        }),
+      }));
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
+    } catch (e) {
+      console.error("Failed to save rooms data to localStorage", e);
+    }
   }, [rooms]);
 
   useEffect(() => {
@@ -148,31 +189,34 @@ export default function SmartFanPage() {
 
   const turnOffFans = () => {
     let fansTurnedOff = false;
-    const updatedRooms = rooms.map(room => {
-      const fanDevices = room.devices.filter(d => d.icon === Fan && d.status === 'On');
-      if (fanDevices.length > 0) {
-        fansTurnedOff = true;
-        return {
-          ...room,
-          devices: room.devices.map(d => {
-            if (d.icon === Fan && d.status === 'On') {
-              return { ...d, status: 'Off' as 'On' | 'Off' };
+    
+    setRooms(prevRooms => {
+        const updatedRooms = prevRooms.map(room => {
+            const isFanOn = room.devices.some(d => d.icon === Fan && d.status === 'On');
+            if (isFanOn) {
+                fansTurnedOff = true;
+                return {
+                    ...room,
+                    devices: room.devices.map(d => {
+                        if (d.icon === Fan && d.status === 'On') {
+                            return { ...d, status: 'Off' as 'On' | 'Off' };
+                        }
+                        return d;
+                    }),
+                };
             }
-            return d;
-          }),
-        };
-      }
-      return room;
-    });
+            return room;
+        });
 
-    if (fansTurnedOff) {
-      setRooms(updatedRooms);
-      toast({
-        variant: 'destructive',
-        title: 'Energy Saved!',
-        description: 'An empty room was detected. Fans have been automatically turned off.',
-      });
-    }
+        if (fansTurnedOff) {
+            toast({
+                variant: 'destructive',
+                title: 'Energy Saved!',
+                description: 'An empty room was detected. Fans have been automatically turned off.',
+            });
+        }
+        return updatedRooms;
+    });
   };
   
   const handleManualDetection = () => {
@@ -186,6 +230,17 @@ export default function SmartFanPage() {
       });
     }
   };
+  
+  const getFanDevices = () => {
+    return rooms.flatMap(room => 
+      room.devices
+        .filter(device => {
+            const iconName = Object.keys(availableIcons).find(key => availableIcons[key as keyof typeof availableIcons] === device.icon);
+            return iconName === 'Fan';
+        })
+        .map(device => ({...device, roomName: room.name}))
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -268,27 +323,25 @@ export default function SmartFanPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            {rooms.flatMap(room =>
-              room.devices
-                .filter(device => device.icon === Fan)
-                .map(device => (
-                  <Card key={device.id} className="p-4 flex items-center justify-between">
-                    <div>
-                      <p className="font-semibold">{device.name}</p>
-                      <p className="text-sm text-muted-foreground">{room.name}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Fan className={device.status === 'On' ? 'text-primary animate-spin-slow' : 'text-muted-foreground'} />
-                      <span className={device.status === 'On' ? 'text-primary font-semibold' : 'text-muted-foreground'}>
-                        {device.status}
-                      </span>
-                    </div>
-                  </Card>
-                ))
-            )}
+            {getFanDevices().map(device => (
+              <Card key={device.id} className="p-4 flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">{device.name}</p>
+                  <p className="text-sm text-muted-foreground">{device.roomName}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Fan className={device.status === 'On' ? 'text-primary animate-spin-slow' : 'text-muted-foreground'} />
+                  <span className={device.status === 'On' ? 'text-primary font-semibold' : 'text-muted-foreground'}>
+                    {device.status}
+                  </span>
+                </div>
+              </Card>
+            ))}
           </CardContent>
         </Card>
       </main>
     </div>
   );
 }
+
+    
