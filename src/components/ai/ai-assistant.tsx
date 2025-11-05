@@ -168,7 +168,7 @@ export function AiAssistant({ rooms }: AiAssistantProps) {
         ) : (
           <div className="text-center text-muted-foreground p-4">
             <Sparkles className="mx-auto h-8 w-8" />
-            <p className="mt-2">Generate insights from your energy data.</p>
+            <p className="mt-2">Select a category and generate insights from your energy data.</p>
           </div>
         )}
       </div>

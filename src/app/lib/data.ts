@@ -68,8 +68,8 @@ export const energyConsumptionHistory = [
 export const navigationItems = [
   { href: '/', icon: AreaChart, label: 'Dashboard' },
   { href: '/smart-fan', icon: Camera, label: 'Smart Fan' },
-  { href: '#', icon: Users, label: 'Occupancy' },
-  { href: '#', icon: BookOpen, label: 'Reports' },
-  { href: '#', icon: Bot, label: 'AI Assistant' },
-  { href: '#', icon: Settings, label: 'Settings' },
+  { href: '/occupancy', icon: Users, label: 'Occupancy' },
+  { href: '/reports', icon: BookOpen, label: 'Reports' },
+  { href: '/ai-assistant', icon: Bot, label: 'AI Assistant' },
+  { href: '/settings', icon: Settings, label: 'Settings' },
 ];

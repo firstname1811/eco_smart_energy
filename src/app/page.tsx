@@ -6,12 +6,9 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { initialRoomsData, type Room } from '@/app/lib/data';
 import { EnergyConsumptionChart } from '@/components/dashboard/energy-consumption-chart';
 import { DeviceList } from '@/components/dashboard/device-list';
-import { RoomOverview } from '@/components/dashboard/room-overview';
-import { AiAssistant } from '@/components/dashboard/ai-assistant';
-import { AlertCircle, Bell, Bot, Wind } from 'lucide-react';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { AiAssistant } from '@/components/ai/ai-assistant';
+import { Bell, Wind } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
@@ -49,8 +46,6 @@ export default function DashboardPage() {
     )
     .toFixed(2);
     
-  const fanDevices = rooms.flatMap(room => room.devices.filter(d => d.icon === Wind));
-
   return (
     <div className="flex min-h-screen w-full bg-background">
       <AppSidebar />
@@ -82,10 +77,7 @@ export default function DashboardPage() {
 
           <Card className="lg:col-span-3">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bot className="h-6 w-6 text-accent" />
-                AI Assistant
-              </CardTitle>
+              <CardTitle>AI Assistant</CardTitle>
               <CardDescription>Get insights and optimizations.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -99,8 +91,8 @@ export default function DashboardPage() {
             <CardTitle>Fans</CardTitle>
             <CardDescription>Control fans in all rooms.</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {rooms.map(room => (
+          <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {rooms.filter(room => room.devices.some(d => d.icon === Wind)).map(room => (
               <DeviceList key={room.id} room={room} onDeviceToggle={handleDeviceToggle} />
             ))}
           </CardContent>
