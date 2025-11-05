@@ -48,24 +48,6 @@ export const initialRoomsData: Room[] = [
     ],
   },
   {
-    id: 'kitchen',
-    name: 'Kitchen',
-    occupants: 1,
-    devices: [
-        { id: 'kitchen-fridge', name: 'Refrigerator', icon: Refrigerator, status: 'On', energyConsumption: 1.2 },
-        { id: 'kitchen-light', name: 'Overhead Light', icon: Lightbulb, status: 'On', energyConsumption: 0.02 },
-    ],
-  },
-  {
-    id: 'office',
-    name: 'Office',
-    occupants: 0,
-    devices: [
-        { id: 'office-fan', name: 'Desk Fan', icon: Fan, status: 'Off', energyConsumption: 0.05 },
-        { id: 'office-light', name: 'Desk Lamp', icon: Lightbulb, status: 'Off', energyConsumption: 0.01 },
-    ],
-  },
-  {
     id: 'bedroom',
     name: 'Bedroom',
     occupants: 1,
