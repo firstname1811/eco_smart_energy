@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { AddApplianceDialog } from '@/components/dashboard/add-appliance-dialog';
 import type { ComponentType } from 'react';
+import { SmartFanControl } from '@/components/dashboard/smart-fan-control';
 
 const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
 
@@ -18,7 +19,7 @@ type StoredDevice = Omit<Device, 'icon'> & { icon: string };
 type StoredRoom = Omit<Room, 'devices'> & { devices: StoredDevice[] };
 
 export default function DashboardPage() {
-  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [isAddApplianceDialogOpen, setIsAddApplianceDialogOpen] = useState(false);
   const { toast } = useToast();
 
@@ -29,36 +30,44 @@ export default function DashboardPage() {
         const storedRooms: StoredRoom[] = JSON.parse(savedData);
         const hydratedRooms: Room[] = storedRooms.map(room => ({
           ...room,
-          devices: room.devices.map(device => ({
-            ...device,
-            icon: availableIcons[device.icon as keyof typeof availableIcons] as ComponentType<{ className?: string }>,
-          })),
+          devices: room.devices.map(device => {
+            const iconName = device.icon as keyof typeof availableIcons;
+            const icon = availableIcons[iconName] || availableIcons.Fan;
+            return {
+              ...device,
+              icon: icon as ComponentType<{ className?: string }>,
+            };
+          }),
         }));
         setRooms(hydratedRooms);
       } catch (e) {
         console.error("Failed to parse rooms data from localStorage", e);
         setRooms(initialRoomsData);
       }
+    } else {
+        setRooms(initialRoomsData);
     }
   }, []);
 
   useEffect(() => {
-    try {
-      const storableRooms: StoredRoom[] = rooms.map(room => ({
-        ...room,
-        devices: room.devices.map(device => {
-          const iconName = Object.keys(availableIcons).find(
-            key => availableIcons[key as keyof typeof availableIcons] === device.icon
-          );
-          return {
-            ...device,
-            icon: iconName || 'Fan',
-          };
-        }),
-      }));
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
-    } catch (e) {
-      console.error("Failed to save rooms data to localStorage", e);
+    if (rooms.length > 0) {
+      try {
+        const storableRooms: StoredRoom[] = rooms.map(room => ({
+          ...room,
+          devices: room.devices.map(device => {
+            const iconName = Object.keys(availableIcons).find(
+              key => availableIcons[key as keyof typeof availableIcons] === device.icon
+            );
+            return {
+              ...device,
+              icon: iconName || 'Fan',
+            };
+          }),
+        }));
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storableRooms));
+      } catch (e) {
+        console.error("Failed to save rooms data to localStorage", e);
+      }
     }
   }, [rooms]);
   
@@ -148,19 +157,6 @@ export default function DashboardPage() {
     });
   };
   
-  const totalConsumption = rooms
-    .reduce(
-      (total, room) =>
-        total +
-        room.devices.reduce(
-          (roomTotal, device) =>
-            device.status === 'On' ? roomTotal + device.energyConsumption : roomTotal,
-          0
-        ),
-      0
-    )
-    .toFixed(2);
-
   const handleNotificationClick = () => {
     toast({
       title: 'No new notifications',
@@ -175,10 +171,6 @@ export default function DashboardPage() {
         <header className="flex items-center justify-between">
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Dashboard</h1>
           <div className="flex items-center gap-4">
-            <p className="text-sm text-muted-foreground">
-              Total Consumption:{' '}
-              <span className="font-semibold text-primary">{totalConsumption}</span>
-            </p>
             <Button variant="outline" size="icon" onClick={handleNotificationClick}>
               <Bell className="h-4 w-4" />
               <span className="sr-only">Notifications</span>
@@ -198,6 +190,8 @@ export default function DashboardPage() {
           </Card>
         </div>
         
+        <SmartFanControl rooms={rooms} setRooms={setRooms} />
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
