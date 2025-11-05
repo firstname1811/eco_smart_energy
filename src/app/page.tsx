@@ -7,11 +7,13 @@ import { initialRoomsData, type Room } from '@/app/lib/data';
 import { EnergyConsumptionChart } from '@/components/dashboard/energy-consumption-chart';
 import { DeviceList } from '@/components/dashboard/device-list';
 import { AiAssistant } from '@/components/ai/ai-assistant';
-import { Bell, Wind } from 'lucide-react';
+import { Bell, Fan } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 export default function DashboardPage() {
   const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const { toast } = useToast();
 
   const handleDeviceToggle = (roomId: string, deviceId: string) => {
     setRooms((prevRooms) =>
@@ -22,6 +24,10 @@ export default function DashboardPage() {
             devices: room.devices.map((device) => {
               if (device.id === deviceId) {
                 const newStatus = device.status === 'On' ? 'Off' : 'On';
+                toast({
+                  title: `${device.name} turned ${newStatus}`,
+                  description: `The fan in the ${room.name} has been updated.`,
+                });
                 return { ...device, status: newStatus };
               }
               return device;
@@ -45,6 +51,13 @@ export default function DashboardPage() {
       0
     )
     .toFixed(2);
+
+  const handleNotificationClick = () => {
+    toast({
+      title: 'No new notifications',
+      description: 'You are all caught up!',
+    });
+  };
     
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -57,7 +70,7 @@ export default function DashboardPage() {
               Total Consumption:{' '}
               <span className="font-semibold text-primary">{totalConsumption} kWh</span>
             </p>
-            <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" onClick={handleNotificationClick}>
               <Bell className="h-4 w-4" />
               <span className="sr-only">Notifications</span>
             </Button>
@@ -92,7 +105,7 @@ export default function DashboardPage() {
             <CardDescription>Control fans in all rooms.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {rooms.filter(room => room.devices.some(d => d.icon === Wind)).map(room => (
+            {rooms.filter(room => room.devices.some(d => d.icon === Fan)).map(room => (
               <DeviceList key={room.id} room={room} onDeviceToggle={handleDeviceToggle} />
             ))}
           </CardContent>

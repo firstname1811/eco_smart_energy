@@ -6,6 +6,7 @@ import {
   Settings,
   BookOpen,
   Camera,
+  Fan,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -30,7 +31,7 @@ export const initialRoomsData: Room[] = [
     name: 'Living Room',
     occupants: 2,
     devices: [
-      { id: 'lr-fan', name: 'Ceiling Fan', icon: Wind, status: 'Off', energyConsumption: 0.08 },
+      { id: 'lr-fan', name: 'Ceiling Fan', icon: Fan, status: 'Off', energyConsumption: 0.08 },
     ],
   },
   {

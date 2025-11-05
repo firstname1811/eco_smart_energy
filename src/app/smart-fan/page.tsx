@@ -11,7 +11,6 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Fan, PersonStanding, Video, VideoOff, Users } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
-import { Wind } from 'lucide-react';
 
 export default function SmartFanPage() {
   const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
@@ -132,13 +131,13 @@ export default function SmartFanPage() {
   const turnOffFans = () => {
     let fansTurnedOff = false;
     const updatedRooms = rooms.map(room => {
-      const fanDevices = room.devices.filter(d => d.icon === Wind && d.status === 'On');
+      const fanDevices = room.devices.filter(d => d.icon === Fan && d.status === 'On');
       if (fanDevices.length > 0) {
         fansTurnedOff = true;
         return {
           ...room,
           devices: room.devices.map(d => {
-            if (d.icon === Wind && d.status === 'On') {
+            if (d.icon === Fan && d.status === 'On') {
               return { ...d, status: 'Off' as 'On' | 'Off' };
             }
             return d;
@@ -253,7 +252,7 @@ export default function SmartFanPage() {
           <CardContent className="grid gap-4 md:grid-cols-2">
             {rooms.flatMap(room =>
               room.devices
-                .filter(device => device.icon === Wind)
+                .filter(device => device.icon === Fan)
                 .map(device => (
                   <Card key={device.id} className="p-4 flex items-center justify-between">
                     <div>
