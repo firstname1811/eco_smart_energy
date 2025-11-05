@@ -8,6 +8,7 @@ import {
   Bot,
   Settings,
   BookOpen,
+  Camera,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -77,6 +78,7 @@ export const energyConsumptionHistory = [
 
 export const navigationItems = [
   { href: '/', icon: AreaChart, label: 'Dashboard' },
+  { href: '/smart-fan', icon: Camera, label: 'Smart Fan' },
   { href: '#', icon: Users, label: 'Occupancy' },
   { href: '#', icon: BookOpen, label: 'Reports' },
   { href: '#', icon: Bot, label: 'AI Assistant' },

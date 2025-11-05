@@ -1,0 +1,244 @@
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import { AppSidebar } from '@/components/layout/app-sidebar';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { initialRoomsData, type Room, type Device } from '@/app/lib/data';
+import { detectPerson } from '@/ai/flows/detect-person-flow';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Fan, PersonStanding, Video, VideoOff } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Loader2 } from 'lucide-react';
+import { Wind } from 'lucide-react';
+
+export default function SmartFanPage() {
+  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const [isDetecting, setIsDetecting] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [isDetectorOn, setIsDetectorOn] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { toast } = useToast();
+  const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (isDetectorOn) {
+      getCameraPermission();
+    } else {
+      stopCamera();
+    }
+  }, [isDetectorOn]);
+
+  useEffect(() => {
+    if (isDetectorOn && hasCameraPermission) {
+      detectionIntervalRef.current = setInterval(runDetection, 10000); // every 10 seconds
+    } else {
+      if (detectionIntervalRef.current) {
+        clearInterval(detectionIntervalRef.current);
+      }
+    }
+    return () => {
+      if (detectionIntervalRef.current) {
+        clearInterval(detectionIntervalRef.current);
+      }
+    };
+  }, [isDetectorOn, hasCameraPermission]);
+
+  const getCameraPermission = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      console.error('Camera API not supported');
+      toast({
+        variant: 'destructive',
+        title: 'Camera Not Supported',
+        description: 'Your browser does not support camera access.',
+      });
+      setHasCameraPermission(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setHasCameraPermission(true);
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description: 'Please enable camera permissions in your browser settings to use this feature.',
+      });
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach((track) => track.stop());
+      videoRef.current.srcObject = null;
+      setHasCameraPermission(null);
+    }
+  };
+
+  const runDetection = async () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    setIsDetecting(true);
+
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const photoDataUri = canvas.toDataURL('image/jpeg');
+
+      try {
+        const { personDetected } = await detectPerson({ photoDataUri });
+
+        toast({
+          title: 'Detection Result',
+          description: personDetected ? 'Person detected.' : 'No person detected.',
+        });
+
+        if (!personDetected) {
+          turnOffFans();
+        }
+      } catch (error) {
+        console.error('Detection error', error);
+        toast({
+          variant: 'destructive',
+          title: 'Detection Failed',
+          description: 'Could not analyze the camera feed.',
+        });
+      }
+    }
+    setIsDetecting(false);
+  };
+
+  const turnOffFans = () => {
+    let fansTurnedOff = false;
+    const updatedRooms = rooms.map(room => {
+      const fanDevices = room.devices.filter(d => d.icon === Wind && d.status === 'On');
+      if (fanDevices.length > 0) {
+        fansTurnedOff = true;
+        return {
+          ...room,
+          devices: room.devices.map(d => {
+            if (d.icon === Wind && d.status === 'On') {
+              return { ...d, status: 'Off' as 'On' | 'Off' };
+            }
+            return d;
+          }),
+        };
+      }
+      return room;
+    });
+
+    if (fansTurnedOff) {
+      setRooms(updatedRooms);
+      toast({
+        variant: 'destructive',
+        title: 'Energy Saved!',
+        description: 'An empty room was detected. Fans have been automatically turned off.',
+      });
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen w-full bg-background">
+      <AppSidebar />
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        <header>
+          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Smart Fan</h1>
+          <p className="text-muted-foreground">
+            Automatically turn off fans in empty rooms using your camera.
+          </p>
+        </header>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Camera Control</CardTitle>
+            <CardDescription>
+              Enable the camera to start detecting people and save energy.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center space-x-2">
+              <Switch id="detector-switch" checked={isDetectorOn} onCheckedChange={setIsDetectorOn} />
+              <label htmlFor="detector-switch">
+                {isDetectorOn ? 'Person Detector is ON' : 'Person Detector is OFF'}
+              </label>
+            </div>
+            {isDetectorOn && (
+              <div className="relative aspect-video w-full max-w-lg rounded-md border bg-muted">
+                <video ref={videoRef} className="h-full w-full rounded-md object-cover" autoPlay muted playsInline />
+                <canvas ref={canvasRef} className="hidden" />
+                {hasCameraPermission === false && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-destructive">
+                    <VideoOff className="h-12 w-12" />
+                    <p className="font-semibold">Camera access denied.</p>
+                    <p className="text-sm">Please enable camera permissions in your browser settings.</p>
+                  </div>
+                )}
+                {hasCameraPermission === null && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+                    <Video className="h-12 w-12" />
+                    <p>Waiting for camera...</p>
+                  </div>
+                )}
+              </div>
+            )}
+            {isDetectorOn && hasCameraPermission && (
+              <Button onClick={runDetection} disabled={isDetecting}>
+                {isDetecting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Detecting...
+                  </>
+                ) : (
+                  <>
+                    <PersonStanding className="mr-2 h-4 w-4" />
+                    Run Detection Now
+                  </>
+                )}
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Fan Status</CardTitle>
+            <CardDescription>
+              Overview of all fans in your home.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            {rooms.flatMap(room =>
+              room.devices
+                .filter(device => device.icon === Wind)
+                .map(device => (
+                  <Card key={device.id} className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="font-semibold">{device.name}</p>
+                      <p className="text-sm text-muted-foreground">{room.name}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Fan className={device.status === 'On' ? 'text-primary animate-spin-slow' : 'text-muted-foreground'} />
+                      <span className={device.status === 'On' ? 'text-primary font-semibold' : 'text-muted-foreground'}>
+                        {device.status}
+                      </span>
+                    </div>
+                  </Card>
+                ))
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}
