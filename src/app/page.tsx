@@ -178,7 +178,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground">
               Total Consumption:{' '}
-              <span className="font-semibold text-primary">{totalConsumption} kWh</span>
+              <span className="font-semibold text-primary">{totalConsumption}</span>
             </p>
             <Button variant="outline" size="icon" onClick={handleNotificationClick}>
               <Bell className="h-4 w-4" />

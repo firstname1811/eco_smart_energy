@@ -106,7 +106,7 @@ export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOp
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="consumption" className="text-right">
-              Consumption (kWh)
+              Consumption
             </Label>
             <Input
               id="consumption"

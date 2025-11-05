@@ -60,7 +60,7 @@ export function DeviceList({ room, onDeviceToggle, onDeleteDevice }: DeviceListP
             </div>
             <div>
               <p className="font-medium">{device.name}</p>
-              <p className="text-xs text-muted-foreground">{device.energyConsumption} kWh</p>
+              <p className="text-xs text-muted-foreground">{device.energyConsumption}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
