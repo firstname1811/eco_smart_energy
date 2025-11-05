@@ -22,6 +22,7 @@ export type DetectPersonInput = z.infer<typeof DetectPersonInputSchema>;
 
 const DetectPersonOutputSchema = z.object({
   personDetected: z.boolean().describe('Whether or not a person is detected in the image.'),
+  personCount: z.number().describe('The number of people detected in the image.'),
 });
 export type DetectPersonOutput = z.infer<typeof DetectPersonOutputSchema>;
 
@@ -33,7 +34,7 @@ const prompt = ai.definePrompt({
   name: 'detectPersonPrompt',
   input: {schema: DetectPersonInputSchema},
   output: {schema: DetectPersonOutputSchema},
-  prompt: `You are an AI assistant that detects if a person is present in an image. Analyze the provided image and determine if there is a person in it.
+  prompt: `You are an AI assistant that detects if a person is present in an image and counts them. Analyze the provided image and determine if there is a person in it, and if so, how many.
 
 Photo: {{media url=photoDataUri}}`,
 });

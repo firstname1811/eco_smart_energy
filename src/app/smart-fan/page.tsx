@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { initialRoomsData, type Room, type Device } from '@/app/lib/data';
 import { detectPerson } from '@/ai/flows/detect-person-flow';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Fan, PersonStanding, Video, VideoOff } from 'lucide-react';
+import { Fan, PersonStanding, Video, VideoOff, Users } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
 import { Wind } from 'lucide-react';
@@ -18,6 +18,7 @@ export default function SmartFanPage() {
   const [isDetecting, setIsDetecting] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isDetectorOn, setIsDetectorOn] = useState(false);
+  const [personCount, setPersonCount] = useState<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
@@ -80,12 +81,14 @@ export default function SmartFanPage() {
       stream.getTracks().forEach((track) => track.stop());
       videoRef.current.srcObject = null;
       setHasCameraPermission(null);
+      setPersonCount(null);
     }
   };
 
   const runDetection = async () => {
     if (!videoRef.current || !canvasRef.current) return;
     setIsDetecting(true);
+    setPersonCount(null);
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -97,11 +100,12 @@ export default function SmartFanPage() {
       const photoDataUri = canvas.toDataURL('image/jpeg');
 
       try {
-        const { personDetected } = await detectPerson({ photoDataUri });
+        const { personDetected, personCount } = await detectPerson({ photoDataUri });
+        setPersonCount(personCount);
 
         toast({
           title: 'Detection Result',
-          description: personDetected ? 'Person detected.' : 'No person detected.',
+          description: personDetected ? `Person(s) detected: ${personCount}` : 'No person detected.',
         });
 
         if (!personDetected) {
@@ -177,6 +181,12 @@ export default function SmartFanPage() {
               <div className="relative aspect-video w-full max-w-lg rounded-md border bg-muted">
                 <video ref={videoRef} className="h-full w-full rounded-md object-cover" autoPlay muted playsInline />
                 <canvas ref={canvasRef} className="hidden" />
+                {personCount !== null && (
+                  <div className="absolute top-2 left-2 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 text-white">
+                    <Users className="h-5 w-5" />
+                    <span className="text-lg font-bold">{personCount}</span>
+                  </div>
+                )}
                 {hasCameraPermission === false && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-destructive">
                     <VideoOff className="h-12 w-12" />
@@ -184,10 +194,15 @@ export default function SmartFanPage() {
                     <p className="text-sm">Please enable camera permissions in your browser settings.</p>
                   </div>
                 )}
-                {hasCameraPermission === null && (
+                {hasCameraPermission === null && !isDetecting && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground">
                     <Video className="h-12 w-12" />
                     <p>Waiting for camera...</p>
+                  </div>
+                )}
+                 {isDetecting && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                    <Loader2 className="h-10 w-10 animate-spin text-white" />
                   </div>
                 )}
               </div>
@@ -216,7 +231,7 @@ export default function SmartFanPage() {
             <CardDescription>
               Overview of all fans in your home.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent className="grid gap-4 md:grid-cols-2">
             {rooms.flatMap(room =>
               room.devices
