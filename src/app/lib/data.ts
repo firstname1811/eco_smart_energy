@@ -7,19 +7,11 @@ import {
   BookOpen,
   Camera,
   Fan,
-  Lightbulb,
-  Tv,
-  Refrigerator,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
 export const availableIcons = {
   Fan,
-  Lightbulb,
-  Tv,
-  Refrigerator,
-  Wind,
-  Camera,
 };
 
 export type Device = {
@@ -27,7 +19,7 @@ export type Device = {
   name: string;
   icon: ComponentType<{ className?: string }>;
   status: 'On' | 'Off';
-  energyConsumption: number; // in kWh
+  energyConsumption: number;
 };
 
 export type Room = {
@@ -41,10 +33,9 @@ export const initialRoomsData: Room[] = [
   {
     id: 'living-room',
     name: 'Living Room',
-    occupants: 2,
+    occupants: 0,
     devices: [
       { id: 'lr-fan', name: 'Ceiling Fan', icon: Fan, status: 'Off', energyConsumption: 0.08 },
-      { id: 'lr-tv', name: 'Television', icon: Tv, status: 'On', energyConsumption: 0.15 },
     ],
   },
 ];
