@@ -7,8 +7,20 @@ import {
   BookOpen,
   Camera,
   Fan,
+  Lightbulb,
+  Tv,
+  Refrigerator,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+
+export const availableIcons = {
+  Fan,
+  Lightbulb,
+  Tv,
+  Refrigerator,
+  Wind,
+  Camera,
+};
 
 export type Device = {
   id: string;
@@ -32,27 +44,34 @@ export const initialRoomsData: Room[] = [
     occupants: 2,
     devices: [
       { id: 'lr-fan', name: 'Ceiling Fan', icon: Fan, status: 'Off', energyConsumption: 0.08 },
+      { id: 'lr-tv', name: 'Television', icon: Tv, status: 'On', energyConsumption: 0.15 },
     ],
   },
   {
     id: 'kitchen',
     name: 'Kitchen',
     occupants: 1,
-    devices: [],
+    devices: [
+        { id: 'kitchen-fridge', name: 'Refrigerator', icon: Refrigerator, status: 'On', energyConsumption: 1.2 },
+        { id: 'kitchen-light', name: 'Overhead Light', icon: Lightbulb, status: 'On', energyConsumption: 0.02 },
+    ],
   },
   {
     id: 'office',
     name: 'Office',
     occupants: 0,
     devices: [
-        { id: 'office-fan', name: 'Office Fan', icon: Fan, status: 'Off', energyConsumption: 0.05 },
+        { id: 'office-fan', name: 'Desk Fan', icon: Fan, status: 'Off', energyConsumption: 0.05 },
+        { id: 'office-light', name: 'Desk Lamp', icon: Lightbulb, status: 'Off', energyConsumption: 0.01 },
     ],
   },
   {
     id: 'bedroom',
     name: 'Bedroom',
     occupants: 1,
-    devices: [],
+    devices: [
+        { id: 'bedroom-light', name: 'Bedside Lamp', icon: Lightbulb, status: 'On', energyConsumption: 0.01 },
+    ],
   },
 ];
 

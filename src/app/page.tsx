@@ -3,16 +3,18 @@
 import { useState } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
-import { initialRoomsData, type Room } from '@/app/lib/data';
+import { initialRoomsData, type Room, type Device } from '@/app/lib/data';
 import { EnergyConsumptionChart } from '@/components/dashboard/energy-consumption-chart';
 import { DeviceList } from '@/components/dashboard/device-list';
 import { AiAssistant } from '@/components/ai/ai-assistant';
-import { Bell, Fan } from 'lucide-react';
+import { Bell, Fan, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { AddApplianceDialog } from '@/components/dashboard/add-appliance-dialog';
 
 export default function DashboardPage() {
   const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const [isAddApplianceDialogOpen, setIsAddApplianceDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const handleDeviceToggle = (roomId: string, deviceId: string) => {
@@ -26,7 +28,7 @@ export default function DashboardPage() {
                 const newStatus = device.status === 'On' ? 'Off' : 'On';
                 toast({
                   title: `${device.name} turned ${newStatus}`,
-                  description: `The fan in the ${room.name} has been updated.`,
+                  description: `The device in the ${room.name} has been updated.`,
                 });
                 return { ...device, status: newStatus };
               }
@@ -39,6 +41,31 @@ export default function DashboardPage() {
     );
   };
 
+  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status'>, roomId: string) => {
+    setRooms(prevRooms => {
+        const newRooms = prevRooms.map(room => {
+            if (room.id === roomId) {
+                const newDevice: Device = {
+                    ...appliance,
+                    id: `${roomId}-${appliance.name.toLowerCase().replace(/\s/g, '-')}-${Math.random().toString(36).substring(2, 7)}`,
+                    status: 'Off'
+                };
+                return {
+                    ...room,
+                    devices: [...room.devices, newDevice]
+                };
+            }
+            return room;
+        });
+        return newRooms;
+    });
+    toast({
+        title: "Appliance Added",
+        description: `${appliance.name} has been added to the ${rooms.find(r => r.id === roomId)?.name}.`
+    });
+    setIsAddApplianceDialogOpen(false);
+  };
+  
   const totalConsumption = rooms
     .reduce(
       (total, room) =>
@@ -100,12 +127,25 @@ export default function DashboardPage() {
         </div>
         
         <Card>
-          <CardHeader>
-            <CardTitle>Fans</CardTitle>
-            <CardDescription>Control fans in all rooms.</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>Appliances</CardTitle>
+                <CardDescription>Control appliances in all rooms.</CardDescription>
+            </div>
+            <AddApplianceDialog
+              rooms={rooms}
+              onAddAppliance={handleAddAppliance}
+              open={isAddApplianceDialogOpen}
+              onOpenChange={setIsAddApplianceDialogOpen}
+            >
+              <Button>
+                <PlusCircle className="mr-2" />
+                Add Appliance
+              </Button>
+            </AddApplianceDialog>
           </CardHeader>
           <CardContent className="grid gap-6">
-            {rooms.filter(room => room.devices.some(d => d.icon === Fan)).map(room => (
+            {rooms.map(room => (
               <div key={room.id}>
                 <h3 className="mb-2 text-lg font-semibold">{room.name}</h3>
                 <DeviceList room={room} onDeviceToggle={handleDeviceToggle} />

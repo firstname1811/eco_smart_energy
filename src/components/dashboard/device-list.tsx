@@ -2,6 +2,7 @@ import type { Room } from '@/app/lib/data';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { Fan } from 'lucide-react';
 
 type DeviceListProps = {
   room: Room;
@@ -12,7 +13,7 @@ export function DeviceList({ room, onDeviceToggle }: DeviceListProps) {
   if (room.devices.length === 0) {
     return (
       <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted/50 h-48">
-        <p className="text-muted-foreground">No devices in this room.</p>
+        <p className="text-muted-foreground">No appliances in this room.</p>
       </div>
     )
   }
@@ -39,7 +40,8 @@ export function DeviceList({ room, onDeviceToggle }: DeviceListProps) {
               <device.icon
                 className={cn(
                   'h-6 w-6',
-                  device.status === 'On' ? 'text-primary' : 'text-muted-foreground'
+                  device.status === 'On' ? 'text-primary' : 'text-muted-foreground',
+                  device.icon === Fan && device.status === 'On' && 'animate-spin-slow'
                 )}
               />
             </div>
