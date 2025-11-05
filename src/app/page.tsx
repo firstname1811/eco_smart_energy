@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { initialRoomsData, type Room, type Device } from '@/app/lib/data';
@@ -12,33 +12,57 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { AddApplianceDialog } from '@/components/dashboard/add-appliance-dialog';
 
+const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
+
 export default function DashboardPage() {
-  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const [rooms, setRooms] = useState<Room[]>(() => {
+    // Initialize state from localStorage if it exists
+    if (typeof window !== 'undefined') {
+      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedData) {
+        return JSON.parse(savedData);
+      }
+    }
+    return initialRoomsData;
+  });
   const [isAddApplianceDialogOpen, setIsAddApplianceDialogOpen] = useState(false);
   const { toast } = useToast();
 
+  // Persist state to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(rooms));
+  }, [rooms]);
+
   const handleDeviceToggle = (roomId: string, deviceId: string) => {
-    setRooms((prevRooms) =>
-      prevRooms.map((room) => {
-        if (room.id === roomId) {
-          return {
-            ...room,
-            devices: room.devices.map((device) => {
-              if (device.id === deviceId) {
-                const newStatus = device.status === 'On' ? 'Off' : 'On';
-                toast({
-                  title: `${device.name} turned ${newStatus}`,
-                  description: `The device in the ${room.name} has been updated.`,
-                });
-                return { ...device, status: newStatus };
-              }
-              return device;
-            }),
-          };
-        }
-        return room;
-      })
-    );
+    let deviceName = '';
+    let roomName = '';
+    let newStatus: 'On' | 'Off' = 'Off';
+
+    const updatedRooms = rooms.map((room) => {
+      if (room.id === roomId) {
+        roomName = room.name;
+        return {
+          ...room,
+          devices: room.devices.map((device) => {
+            if (device.id === deviceId) {
+              newStatus = device.status === 'On' ? 'Off' : 'On';
+              deviceName = device.name;
+              return { ...device, status: newStatus };
+            }
+            return device;
+          }),
+        };
+      }
+      return room;
+    });
+
+    setRooms(updatedRooms);
+    if (deviceName && roomName) {
+      toast({
+        title: `${deviceName} turned ${newStatus}`,
+        description: `The device in the ${roomName} has been updated.`,
+      });
+    }
   };
 
   const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status'>, roomId: string) => {
@@ -61,10 +85,12 @@ export default function DashboardPage() {
 
     setRooms(newRooms);
     
-    toast({
-        title: "Appliance Added",
-        description: `${appliance.name} has been added to the ${roomName}.`
-    });
+    if (roomName) {
+        toast({
+            title: "Appliance Added",
+            description: `${appliance.name} has been added to the ${roomName}.`
+        });
+    }
     setIsAddApplianceDialogOpen(false);
   };
 

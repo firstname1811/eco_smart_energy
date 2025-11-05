@@ -12,8 +12,18 @@ import { Fan, PersonStanding, Video, VideoOff, Users } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
 
+const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
+
 export default function SmartFanPage() {
-  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+  const [rooms, setRooms] = useState<Room[]>(() => {
+    if (typeof window !== 'undefined') {
+      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedData) {
+        return JSON.parse(savedData);
+      }
+    }
+    return initialRoomsData;
+  });
   const [isDetecting, setIsDetecting] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isDetectorOn, setIsDetectorOn] = useState(false);
@@ -22,6 +32,10 @@ export default function SmartFanPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(rooms));
+  }, [rooms]);
 
   useEffect(() => {
     if (isDetectorOn) {

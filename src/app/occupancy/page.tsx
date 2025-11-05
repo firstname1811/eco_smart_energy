@@ -1,14 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { initialRoomsData, type Room } from '@/app/lib/data';
 import { Users } from 'lucide-react';
 
+const LOCAL_STORAGE_KEY = 'eco-caretaker-rooms';
+
 export default function OccupancyPage() {
-  const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
+    const [rooms, setRooms] = useState<Room[]>(() => {
+    if (typeof window !== 'undefined') {
+      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedData) {
+        return JSON.parse(savedData);
+      }
+    }
+    return initialRoomsData;
+  });
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (savedData) {
+        setRooms(JSON.parse(savedData));
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   const totalOccupancy = rooms.reduce((total, room) => total + room.occupants, 0);
 
