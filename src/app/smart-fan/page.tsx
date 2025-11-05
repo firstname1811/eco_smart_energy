@@ -199,7 +199,8 @@ export default function SmartFanPage() {
       const photoDataUri = canvas.toDataURL('image/jpeg');
 
       try {
-        const { personDetected, personCount, error } = await detectPerson({ photoDataUri });
+        const fanIsOn = rooms.some(r => r.id === 'living-room' && r.devices.some(d => d.icon === availableIcons.Fan && d.status === 'On'));
+        const { personDetected, personCount, error, turnFanOn, turnFanOff } = await detectPerson({ photoDataUri, fanIsOn });
 
         if (error) {
           toast({
@@ -219,9 +220,9 @@ export default function SmartFanPage() {
           description: personDetected ? `Person(s) detected: ${personCount}` : 'No person detected.',
         });
 
-        if (personDetected && personCount > 0) {
+        if (turnFanOn) {
           turnOnFans();
-        } else {
+        } else if (turnFanOff) {
           turnOffFans();
         }
       } catch (error) {

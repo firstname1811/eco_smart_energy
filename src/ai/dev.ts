@@ -7,3 +7,4 @@ import '@/ai/flows/summarize-energy-consumption.ts';
 import '@/ai/flows/suggest-energy-saving-actions.ts';
 import '@/ai/flows/learn-user-preferences.ts';
 import '@/ai/flows/detect-person-flow.ts';
+import '@/ai/flows/send-fan-off-email.ts';
