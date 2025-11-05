@@ -47,7 +47,7 @@ export default function SmartFanPage() {
       console.error("Failed to parse rooms data from localStorage", e);
     }
     
-    const hydratedRooms: Room[] = (savedData.length ? savedData : initialRoomsData.map(room => ({
+    const hydratedRooms: Room[] = (savedData.length > 0 ? savedData : initialRoomsData.map(room => ({
         ...room,
         devices: room.devices.map(device => ({
             ...device,
@@ -208,7 +208,9 @@ export default function SmartFanPage() {
           description: personDetected ? `Person(s) detected: ${personCount}` : 'No person detected.',
         });
 
-        if (!personDetected || personCount === 0) {
+        if (personDetected && personCount > 0) {
+          turnOnFans();
+        } else {
           turnOffFans();
         }
       } catch (error) {
@@ -232,6 +234,37 @@ export default function SmartFanPage() {
         return room;
       })
     );
+  };
+
+  const turnOnFans = () => {
+    let fansTurnedOn = false;
+    setRooms(prevRooms => {
+        const updatedRooms = prevRooms.map(room => {
+            if (room.id !== 'living-room') return room;
+            const isFanOff = room.devices.some(d => d.icon === availableIcons.Fan && d.status === 'Off');
+
+            if (isFanOff) {
+                fansTurnedOn = true;
+                return {
+                    ...room,
+                    devices: room.devices.map(d => {
+                        if (d.icon === availableIcons.Fan && d.status === 'Off') {
+                            return { ...d, status: 'On' as 'On' | 'Off' };
+                        }
+                        return d;
+                    }),
+                };
+            }
+            return room;
+        });
+        if (fansTurnedOn) {
+            toast({
+                title: 'Fan Activated',
+                description: 'A person was detected. The fan has been automatically turned on.',
+            });
+        }
+        return updatedRooms;
+    });
   };
 
   const turnOffFans = () => {
@@ -390,5 +423,3 @@ export default function SmartFanPage() {
     </div>
   );
 }
-
-    

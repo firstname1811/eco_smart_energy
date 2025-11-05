@@ -4,12 +4,11 @@ import { useState, useRef, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { availableIcons, type Room, type Device } from '@/app/lib/data';
+import { availableIcons, type Room } from '@/app/lib/data';
 import { detectPerson } from '@/ai/flows/detect-person-flow';
-import { Fan, PersonStanding, Video, VideoOff, Users } from 'lucide-react';
+import { PersonStanding, Video, VideoOff, Users } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
-import type { ComponentType } from 'react';
 
 type SmartFanControlProps = {
   rooms: Room[];
@@ -116,7 +115,9 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
           description: personDetected ? `Person(s) detected: ${personCount}` : 'No person detected.',
         });
 
-        if (!personDetected || personCount === 0) {
+        if (personDetected && personCount > 0) {
+          turnOnFans();
+        } else {
           turnOffFans();
         }
       } catch (error) {
@@ -140,6 +141,37 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
         return room;
       })
     );
+  };
+
+  const turnOnFans = () => {
+    let fansTurnedOn = false;
+    setRooms(prevRooms => {
+      const updatedRooms = prevRooms.map(room => {
+        if (room.id !== 'living-room') return room;
+        const isFanOff = room.devices.some(d => d.icon === availableIcons.Fan && d.status === 'Off');
+
+        if (isFanOff) {
+            fansTurnedOn = true;
+            return {
+                ...room,
+                devices: room.devices.map(d => {
+                    if (d.icon === availableIcons.Fan && d.status === 'Off') {
+                        return { ...d, status: 'On' as 'On' | 'Off' };
+                    }
+                    return d;
+                }),
+            };
+        }
+        return room;
+      });
+      if (fansTurnedOn) {
+        toast({
+            title: 'Fan Activated',
+            description: 'A person was detected. The fan has been automatically turned on.',
+        });
+      }
+      return updatedRooms;
+    });
   };
 
   const turnOffFans = () => {
@@ -252,5 +284,3 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
     </Card>
   );
 }
-
-    
