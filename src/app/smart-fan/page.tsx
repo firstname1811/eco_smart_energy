@@ -34,7 +34,7 @@ export default function SmartFanPage() {
 
   useEffect(() => {
     if (isDetectorOn && hasCameraPermission) {
-      detectionIntervalRef.current = setInterval(runDetection, 10000); // every 10 seconds
+      detectionIntervalRef.current = setInterval(runDetection, 20000); // every 20 seconds
     } else {
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
