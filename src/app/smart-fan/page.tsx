@@ -34,6 +34,8 @@ export default function SmartFanPage() {
 
   useEffect(() => {
     if (isDetectorOn && hasCameraPermission) {
+      // Run detection immediately and then set interval
+      runDetection();
       detectionIntervalRef.current = setInterval(runDetection, 20000); // every 20 seconds
     } else {
       if (detectionIntervalRef.current) {
@@ -86,10 +88,14 @@ export default function SmartFanPage() {
   };
 
   const runDetection = async () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    if (!videoRef.current || !canvasRef.current || !videoRef.current.srcObject) return;
+    // Ensure video is ready
+    if (videoRef.current.readyState < 3) {
+      console.log('Video not ready for detection');
+      return;
+    }
     setIsDetecting(true);
-    setPersonCount(null);
-
+    
     const video = videoRef.current;
     const canvas = canvasRef.current;
     canvas.width = video.videoWidth;
@@ -108,7 +114,7 @@ export default function SmartFanPage() {
           description: personDetected ? `Person(s) detected: ${personCount}` : 'No person detected.',
         });
 
-        if (!personDetected) {
+        if (!personDetected || personCount === 0) {
           turnOffFans();
         }
       } catch (error) {
@@ -151,6 +157,18 @@ export default function SmartFanPage() {
       });
     }
   };
+  
+  const handleManualDetection = () => {
+    if (isDetectorOn && hasCameraPermission) {
+      runDetection();
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Detector not ready',
+        description: 'Please turn on the person detector and grant camera permissions first.',
+      });
+    }
+  };
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -167,7 +185,7 @@ export default function SmartFanPage() {
           <CardHeader>
             <CardTitle>Camera Control</CardTitle>
             <CardDescription>
-              Enable the camera to start detecting people and save energy.
+              Enable the camera to start detecting people and save energy. The detector runs automatically every 20 seconds.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -208,7 +226,7 @@ export default function SmartFanPage() {
               </div>
             )}
             {isDetectorOn && hasCameraPermission && (
-              <Button onClick={runDetection} disabled={isDetecting}>
+              <Button onClick={handleManualDetection} disabled={isDetecting}>
                 {isDetecting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
