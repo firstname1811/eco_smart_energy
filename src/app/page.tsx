@@ -8,19 +8,13 @@ import { EnergyConsumptionChart } from '@/components/dashboard/energy-consumptio
 import { DeviceList } from '@/components/dashboard/device-list';
 import { RoomOverview } from '@/components/dashboard/room-overview';
 import { AiAssistant } from '@/components/dashboard/ai-assistant';
-import { AlertCircle, Bell, Bot } from 'lucide-react';
+import { AlertCircle, Bell, Bot, Wind } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   const [rooms, setRooms] = useState<Room[]>(initialRoomsData);
-  const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoomsData[0].id);
-
-  const selectedRoom = rooms.find((room) => room.id === selectedRoomId);
-  const wastedEnergyAlerts = rooms.filter(
-    (room) => room.occupants === 0 && room.devices.some((d) => d.status === 'On')
-  );
 
   const handleDeviceToggle = (roomId: string, deviceId: string) => {
     setRooms((prevRooms) =>
@@ -54,6 +48,8 @@ export default function DashboardPage() {
       0
     )
     .toFixed(2);
+    
+  const fanDevices = rooms.flatMap(room => room.devices.filter(d => d.icon === Wind));
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -72,17 +68,6 @@ export default function DashboardPage() {
             </Button>
           </div>
         </header>
-
-        {wastedEnergyAlerts.length > 0 && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Energy Wastage Alert!</AlertTitle>
-            <AlertDescription>
-              Appliances are running in {wastedEnergyAlerts.map((r) => r.name).join(', ')}, which are
-              unoccupied. Consider turning them off.
-            </AlertDescription>
-          </Alert>
-        )}
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
           <Card className="lg:col-span-4">
@@ -108,42 +93,19 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Fans</CardTitle>
+            <CardDescription>Control fans in all rooms.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {rooms.map(room => (
+              <DeviceList key={room.id} room={room} onDeviceToggle={handleDeviceToggle} />
+            ))}
+          </CardContent>
+        </Card>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-1">
-            <CardHeader>
-              <CardTitle>Rooms</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              {rooms.map((room) => (
-                <button
-                  key={room.id}
-                  onClick={() => setSelectedRoomId(room.id)}
-                  className={cn(
-                    'w-full rounded-lg border p-4 text-left transition-all duration-200',
-                    selectedRoomId === room.id
-                      ? 'border-primary bg-primary/5 ring-2 ring-primary ring-offset-2 ring-offset-background'
-                      : 'bg-card hover:bg-muted/50'
-                  )}
-                >
-                  <RoomOverview room={room} />
-                </button>
-              ))}
-            </CardContent>
-          </Card>
-
-          {selectedRoom && (
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>{selectedRoom.name} Devices</CardTitle>
-                <CardDescription>Control appliances in this room.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <DeviceList room={selectedRoom} onDeviceToggle={handleDeviceToggle} />
-              </CardContent>
-            </Card>
-          )}
-        </div>
       </main>
     </div>
   );

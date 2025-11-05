@@ -1,8 +1,5 @@
 import {
-  Lightbulb,
   Wind,
-  Tv,
-  Refrigerator,
   Users,
   AreaChart,
   Bot,
@@ -33,8 +30,6 @@ export const initialRoomsData: Room[] = [
     name: 'Living Room',
     occupants: 2,
     devices: [
-      { id: 'lr-light', name: 'Main Light', icon: Lightbulb, status: 'On', energyConsumption: 0.1 },
-      { id: 'lr-tv', name: 'Television', icon: Tv, status: 'On', energyConsumption: 0.25 },
       { id: 'lr-fan', name: 'Ceiling Fan', icon: Wind, status: 'Off', energyConsumption: 0.08 },
     ],
   },
@@ -42,17 +37,13 @@ export const initialRoomsData: Room[] = [
     id: 'kitchen',
     name: 'Kitchen',
     occupants: 1,
-    devices: [
-      { id: 'k-light', name: 'Kitchen Light', icon: Lightbulb, status: 'On', energyConsumption: 0.08 },
-      { id: 'k-fridge', name: 'Refrigerator', icon: Refrigerator, status: 'On', energyConsumption: 1.2 },
-    ],
+    devices: [],
   },
   {
     id: 'office',
     name: 'Office',
     occupants: 0,
     devices: [
-      { id: 'o-light', name: 'Desk Lamp', icon: Lightbulb, status: 'On', energyConsumption: 0.05 },
       { id: 'o-fan', name: 'Fan', icon: Wind, status: 'On', energyConsumption: 0.07 },
     ],
   },
@@ -60,9 +51,7 @@ export const initialRoomsData: Room[] = [
     id: 'bedroom',
     name: 'Bedroom',
     occupants: 1,
-    devices: [
-      { id: 'b-light', name: 'Bedroom Light', icon: Lightbulb, status: 'Off', energyConsumption: 0.06 },
-    ],
+    devices: [],
   },
 ];
 
