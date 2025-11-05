@@ -284,3 +284,5 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
     </Card>
   );
 }
+
+    
